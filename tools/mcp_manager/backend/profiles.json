@@ -1,0 +1,18 @@
+[
+  {
+    "id": 2,
+    "name": "test2",
+    "description": "desc2",
+    "server_ids": [],
+    "is_active": false,
+    "created_at": "2025-11-24T16:05:14.073473"
+  },
+  {
+    "id": 1,
+    "name": "test",
+    "description": "desc",
+    "server_ids": [],
+    "is_active": false,
+    "created_at": "2025-11-24T16:04:20.049598"
+  }
+]
