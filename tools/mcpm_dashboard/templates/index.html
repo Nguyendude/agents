@@ -1,0 +1,33 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>mcpm Dashboard (Minimal)</title>
+    <style>
+      body { font-family: Arial, sans-serif; margin: 16px; }
+      table { border-collapse: collapse; width: 100%; }
+      th, td { padding: 8px; border: 1px solid #ddd; }
+      button { padding: 6px 10px; }
+    </style>
+  </head>
+  <body>
+    <h1>mcpm Dashboard (Minimal)</h1>
+    <p>Lists mcpm-installed servers. Start/stop and call their HTTP endpoints.</p>
+
+    <div>
+      <button id="refresh">Refresh servers</button>
+    </div>
+    <br />
+    <div id="servers"></div>
+
+    <h2>Manual call</h2>
+    <div>
+      <input id="call_url" placeholder="http://127.0.0.1:8080/mcp/" style="width:60%" />
+      <select id="call_method"><option>GET</option><option>POST</option></select>
+      <button id="call_do">Call</button>
+    </div>
+    <pre id="call_out" style="background:#f8f8f8;padding:8px;margin-top:8px;"></pre>
+
+    <script src="/static/main.js"></script>
+  </body>
+  </html>
