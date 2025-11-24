@@ -1,0 +1,67 @@
+version: "3.8"
+services:
+  # Use metamcp's published image but load env from this integration folder
+  metamcp:
+    image: ghcr.io/metatool-ai/metamcp:latest
+    container_name: agents_metamcp
+    env_file:
+      - .env
+    ports:
+      - "12008:12008"
+    depends_on:
+      - postgres
+    networks:
+      - metamcp-network
+
+  # Postgres for MetaMCP (kept small for local tests)
+  postgres:
+    image: postgres:16-alpine
+    container_name: agents_metamcp_pg
+    env_file:
+      - .env
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "${POSTGRES_EXTERNAL_PORT:-9433}:5432"
+    volumes:
+      - metamcp_integration_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - metamcp-network
+
+  # Mock MCP server that simulates Flutterwave
+  mock_flutterwave:
+    build:
+      context: ./mocks/flutterwave_mock
+      dockerfile: Dockerfile
+    container_name: mock_flutterwave
+    ports:
+      - "13001:8000"
+    networks:
+      - metamcp-network
+
+  # Mock MCP server that simulates Paystack
+  mock_paystack:
+    build:
+      context: ./mocks/paystack_mock
+      dockerfile: Dockerfile
+    container_name: mock_paystack
+    ports:
+      - "13002:8000"
+    networks:
+      - metamcp-network
+
+networks:
+  metamcp-network:
+    driver: bridge
+
+volumes:
+  metamcp_integration_pg_data:
+    driver: local
