@@ -1,0 +1,60 @@
+Finalizing app structure...
+I'll add a small Flask-based dashboard scaffold under tools/mcpm_dashboard/ that lists mcpm servers, starts/stops them, and proxies calls to their HTTP MCP endpoints. I'll create the app, a minimal frontend, requirements, and a README explaining features and usage.
+
+Updated todo list
+
+Created mcpm_dashboard
+
+requirements.txt+2-1
+README.md+46-1
+app.py+132-1
+index.html+34-1
+main.js+70-1
+.gitignore+1-1
+Starting: Document usage in README (4/4)
+
+Progress update: I added a minimal Flask dashboard scaffold at mcpm_dashboard that can list mcpm servers, start/stop ones the dashboard starts, and proxy HTTP calls to MCP endpoints. Next I can install dependencies and run it, or extend features (profiles, authentication, persistent metadata).
+
+What I added
+
+app.py: Flask app with API endpoints:
+GET /api/servers — lists installed servers (calls mcpm ls --json).
+POST /api/run — runs mcpm run <name> --http --port <port> as a background process and stores its PID.
+POST /api/stop — stops the PID recorded for that server.
+POST /api/call — proxies an HTTP call to a given MCP endpoint and returns response.
+GET / — simple UI page.
+index.html: Minimal frontend UI.
+main.js: Frontend logic to list servers, run/stop, and make calls.
+requirements.txt: Flask + requests.
+README.md: Usage and feature list.
+.gitignore entry to exclude .mcpm_dashboard_state.json.
+How it works (short)
+
+The dashboard calls the mcpm CLI; it requires mcpm to be installed and available on the PATH (pipx recommended).
+When you click "Run" from the UI, the dashboard spawns mcpm run ... --http --port X and saves the PID/port in .mcpm_dashboard_state.json.
+When you click "Stop", it terminates that PID and removes it from state.
+Manual calls let you test the exposed MCP HTTP endpoint (for example, http://127.0.0.1:8081/mcp/).
+Limitations and safety notes
+
+This is a development scaffold — it does not provide authentication, ACLs, or robust process supervision.
+It only manages processes the dashboard itself started (tracked in the state file).
+mcpm must be on PATH; if you use pipx the dashboard will still work if mcpm is installed by pipx (pipx ensures wrapper on PATH).
+For production you'd want:
+Authentication and authorization
+Safer process management (systemd or container orchestration)
+Persistent metadata (profiles) rather than ephemeral state file
+Input validation and stronger error handling
+Next steps — pick one
+
+I can run the dashboard here in the dev container now (install deps and start it). I’ll need permission to install packages (pip in the container) and mcpm available (pipx recommended). If you want that, tell me and I will:
+Install dependencies in a virtualenv under tools/mcpm_dashboard/.venv (or global if you prefer),
+Install mcpm into pipx (recommended) if missing,
+Start the Flask dashboard and register/run OyaTalk (or another agent you choose).
+Or I can extend the scaffold to support:
+Profiles (start multiple servers and expose combined endpoint),
+Persistent registry of server configs (checked into repo),
+Add simple auth (token-based) to the UI.
+If you want me to start the dashboard now, tell me:
+
+Do you want me to install dependencies here? (Yes/no)
+Which agent should I register and run as a demo? (Suggested: OyaTalk using python OyaTalk/run_agent.py)

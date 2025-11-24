@@ -1,0 +1,223 @@
+Below is a **full, clean, production-grade prompt** you can paste into **ChatGPT, GPT-o1, GPT-5.1, or any LLM agent** to generate a **Dashboard Hub Middleware Manager** that connects a voice agent to multiple MCP servers.
+
+This prompt includes:
+
+* system instructions
+* architecture definition
+* requirements
+* features
+* expected output format
+* security notes
+
+Everything is ready to paste.
+
+---
+
+# ⭐ **FULL MCP HUB / MIDDLEWARE PROMPT (copy–paste ready)**
+
+**SYSTEM INSTRUCTIONS (for the LLM):**
+
+You are an expert AI systems architect and TypeScript engineer.
+Your task is to design and implement a **Dashboard Hub Middleware Manager** for a Voice Agent that connects to multiple Model Context Protocol (MCP) servers.
+
+Produce clean, modern, production-ready code and architecture.
+Use TypeScript, Node.js, ESNext modules, and strong typing.
+Follow best practices for security, modularity, and scalability.
+
+---
+
+## **PROJECT DESCRIPTION**
+
+Build a **central MCP Hub** that exposes a single unified API to a Voice Agent, while internally connecting to multiple MCP servers.
+
+The hub acts as:
+
+* **middleware manager**
+* **router**
+* **auth layer**
+* **request/response transformer**
+* **tool aggregator**
+* **session/context manager**
+
+The goal is that the Voice Agent communicates with **one** MCP endpoint (the Hub), and the Hub intelligently routes and manages all MCP requests to the correct MCP tool server.
+
+---
+
+## **MCP HUB REQUIREMENTS**
+
+### **1. MCP Server Aggregation**
+
+* Connect to multiple MCP servers.
+* Discover tools from each server.
+* Merge all tool definitions into a single “virtual MCP server.”
+
+### **2. Middleware System**
+
+Create an Express/Koa-style middleware pipeline:
+
+```ts
+(req, next) => { ... }
+```
+
+Middleware must support:
+
+* authentication
+* logging
+* rate limiting
+* request transformation
+* response transformation
+* security filtering
+* voice-agent-specific adjustments
+
+### **3. Routing**
+
+The Hub must route calls to the correct server based on:
+
+* tool name
+* tool namespace
+* optional custom routing rules
+
+### **4. Voice Agent Support**
+
+Add middleware that:
+
+* shapes errors into natural language
+* formats responses for voice output
+* adds contextual metadata (user, location, device)
+* extracts intents into tool calls
+
+### **5. Security**
+
+* No dangerous tool exposure
+* Validate inputs
+* Enforce rate limits
+* Enforce per-tool permissions
+* No leaking raw server internals
+* Safe error messages
+
+### **6. Dashboard Integration**
+
+Provide a simple REST/WebSocket interface that lets a dashboard:
+
+* monitor active MCP servers
+* view logs
+* inspect tool calls
+* enable/disable servers
+* reload plugins
+* view aggregated tool metadata
+
+---
+
+## **EXPECTED FILE STRUCTURE**
+
+```
+mcp-hub/
+  src/
+    index.ts
+    hub/
+      MCPHub.ts
+      Middleware.ts
+      Router.ts
+      ToolRegistry.ts
+    server/
+      MCPClient.ts
+    middlewares/
+      auth.ts
+      logging.ts
+      rateLimit.ts
+      transform.ts
+      voiceAdapter.ts
+    dashboard/
+      api.ts
+      websocket.ts
+    config/
+      servers.json
+  package.json
+  tsconfig.json
+  README.md
+```
+
+---
+
+## **CORE CLASSES TO GENERATE**
+
+### **MCPHub**
+
+* maintains list of MCP server clients
+* registers middleware
+* executes middleware pipeline
+* handles callTool()
+* aggregates tool metadata
+
+### **MCPClient**
+
+* connects to remote MCP servers
+* fetches tool lists
+* proxies tool calls
+
+### **Middleware Pipeline**
+
+Types:
+
+```ts
+type Middleware = (req: MCPRequest, next: (req: MCPRequest) => Promise<MCPResponse>) => Promise<MCPResponse>;
+```
+
+### **Router**
+
+* chooses MCP server based on tool
+* fallback routing
+* error handling
+
+### **Dashboard API**
+
+REST routes:
+
+* GET /tools
+* GET /servers
+* POST /servers/enable
+* POST /servers/disable
+
+WebSocket:
+
+* push tool call events
+* push logs
+
+---
+
+## **TECH REQUIREMENTS**
+
+* TypeScript (strict)
+* Node.js ESNext modules
+* Async/await only
+* No deprecated APIs
+* No frameworks other than optional Express for dashboard
+* Custom middleware pipeline (no Express middleware reuse)
+
+---
+
+## **OUTPUT FORMAT**
+
+Generate the following:
+
+1. **Architecture summary**
+2. **Full TypeScript implementation** for:
+
+   * `MCPHub.ts`
+   * `Middleware.ts`
+   * `Router.ts`
+   * `ToolRegistry.ts`
+   * `MCPClient.ts`
+   * `auth.ts`, `logging.ts`, `rateLimit.ts`, `transform.ts`, `voiceAdapter.ts`
+   * `api.ts` and `websocket.ts`
+3. **Example usage**
+4. **Instructions for running the hub**
+5. **How to add new MCP servers dynamically**
+
+Make sure the output runs **as-is** when copied into a project.
+
+---
+
+# ✔️ **Prompt ends here. Copy the entire thing exactly.**
+
+If you want, I can also generate the **full code**, **Docker setup**, **dashboard UI**, or **voice-agent integration example**.

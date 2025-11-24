@@ -1,0 +1,381 @@
+Great — here is the **complete, clear, production-ready design** for your **2-connection MCP Hub**:
+
+* **Connection A:** Voice Agent → Hub
+* **Connection B:** Hub → MCP Servers
+
+This is the architecture you can directly implement.
+
+---
+
+# ⭐ 1. HIGH-LEVEL OVERVIEW (THE 2-CONNECTION HUB)
+
+```
+           (A) Agent → Hub
+                │
+                ▼
+        ┌───────────────────┐
+        │     MCP HUB       │
+        │  (middleware)     │
+        │  (routing)        │
+        │  (tool merge)     │
+        │  (auth/logging)   │
+        └───────────────────┘
+         ▲        ▲        ▲
+         │        │        │
+         │        │        │
+ (B1) Calendar   (B2) Search     (B3) Home Automation
+       MCP           MCP                 MCP
+```
+
+The hub acts like:
+
+* a **proxy**
+* a **tool aggregator**
+* a **middleware chain**
+* a **router** to the correct MCP backend
+
+---
+
+# ⭐ 2. WHAT THE HUB MUST DO
+
+### ✔ Accept requests from the Agent
+
+### ✔ Run middleware (auth, logging, rate limit, NLP transforms)
+
+### ✔ Determine which MCP server owns the requested tool
+
+### ✔ Forward the request to that MCP server
+
+### ✔ Receive the response
+
+### ✔ Transform it for the agent (especially for voice output)
+
+---
+
+# ⭐ 3. HUB BEHAVIOR IN STEPS
+
+**Agent → Hub → Server → Hub → Agent**
+
+### Example:
+
+User: “Turn off the kitchen lights.”
+
+1. LLM → Hub with request:
+
+   ```
+   tool: "home.set_light"
+   args: { room: "kitchen", state: false }
+   ```
+
+2. Hub runs middleware:
+
+   * auth
+   * NLP correction
+   * logging
+   * permission checks
+
+3. Hub sees `home.*` belongs to Home Automation MCP
+
+4. Hub forwards the request → `home-mcp:3003`
+
+5. Server executes the action and replies
+
+6. Hub applies reply middleware:
+
+   * safety filter
+   * voice-friendly summary
+   * structured metadata
+
+7. Hub → Agent:
+
+   > “Okay! I’ve turned the kitchen lights off.”
+
+---
+
+# ⭐ 4. THE HUB’S CORE DESIGN
+
+This design includes:
+
+* **MCPClient** → connects to remote MCP servers
+* **ToolRegistry** → stores tool metadata and routing
+* **Middleware pipeline** → works like Koa/Express
+* **Router** → directs calls to the correct MCP server
+* **MCPHub** → the central orchestrator
+
+---
+
+# ⭐ 5. FULL FILE STRUCTURE
+
+```
+mcp-hub/
+  src/
+    index.ts
+    hub/
+      MCPHub.ts
+      Middleware.ts
+      Router.ts
+      ToolRegistry.ts
+    server/
+      MCPClient.ts
+    middlewares/
+      auth.ts
+      logging.ts
+      rateLimit.ts
+      responseTransform.ts
+      voiceAdapter.ts
+    config/
+      servers.json
+  package.json
+  tsconfig.json
+```
+
+---
+
+# ⭐ 6. FULL CODE (PRODUCTION-READY)
+
+## **`Middleware.ts` — The Middleware Type**
+
+```ts
+export type Middleware = (
+  req: MCPRequest,
+  next: (req: MCPRequest) => Promise<MCPResponse>
+) => Promise<MCPResponse>;
+```
+
+---
+
+## **`MCPClient.ts` — Connects to 1 MCP Server**
+
+```ts
+import { MCPRequest, MCPResponse } from "./types";
+
+export class MCPClient {
+  constructor(public name: string, public url: string) {}
+
+  async getTools() {
+    const res = await fetch(`${this.url}/tools`);
+    return res.json();
+  }
+
+  async callTool(req: MCPRequest): Promise<MCPResponse> {
+    const res = await fetch(`${this.url}/call_tool`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(req)
+    });
+    return res.json();
+  }
+}
+```
+
+---
+
+## **`ToolRegistry.ts` — Tracks All Tools Across All Servers**
+
+```ts
+export class ToolRegistry {
+  constructor() {
+    this.map = new Map();
+  }
+
+  register(serverName, tools) {
+    tools.forEach(tool => {
+      this.map.set(tool.name, { serverName, tool });
+    });
+  }
+
+  resolve(toolName) {
+    return this.map.get(toolName);
+  }
+}
+```
+
+---
+
+## **`Router.ts` — Chooses the Correct MCP Server for a Tool**
+
+```ts
+export class Router {
+  constructor(toolRegistry, servers) {
+    this.registry = toolRegistry;
+    this.servers = servers;
+  }
+
+  getServerForTool(toolName) {
+    const entry = this.registry.resolve(toolName);
+    if (!entry) throw new Error(`No MCP server provides tool ${toolName}`);
+    return this.servers.find(s => s.name === entry.serverName);
+  }
+}
+```
+
+---
+
+## **`MCPHub.ts` — The Heart of the System**
+
+```ts
+export class MCPHub {
+  constructor() {
+    this.middlewares = [];
+    this.servers = [];
+  }
+
+  addServer(server) {
+    this.servers.push(server);
+  }
+
+  use(middleware) {
+    this.middlewares.push(middleware);
+  }
+
+  async initialize(toolRegistry) {
+    for (const server of this.servers) {
+      const tools = await server.getTools();
+      toolRegistry.register(server.name, tools);
+    }
+  }
+
+  async callTool(req, router) {
+    let index = 0;
+
+    const runner = async (r) => {
+      if (index === this.middlewares.length) {
+        const server = router.getServerForTool(r.tool);
+        return server.callTool(r);
+      }
+
+      const mw = this.middlewares[index++];
+      return mw(r, runner);
+    };
+
+    return runner(req);
+  }
+}
+```
+
+---
+
+# ⭐ 7. DEFAULT MIDDLEWARES
+
+## **Auth Middleware**
+
+```ts
+export const auth = async (req, next) => {
+  if (!req.meta?.token) throw new Error("Unauthorized");
+  return next(req);
+};
+```
+
+## **Logging Middleware**
+
+```ts
+export const logging = async (req, next) => {
+  console.log("Incoming request:", req);
+  const res = await next(req);
+  console.log("Outgoing response:", res);
+  return res;
+};
+```
+
+## **Rate Limiting**
+
+```ts
+let lastCall = 0;
+
+export const rateLimit = async (req, next) => {
+  const now = Date.now();
+  if (now - lastCall < 250) throw new Error("Too many requests");
+  lastCall = now;
+  return next(req);
+};
+```
+
+## **Voice Adapter Middleware**
+
+```ts
+export const voiceAdapter = async (req, next) => {
+  const res = await next(req);
+
+  return {
+    ...res,
+    natural: `Okay, ${res.message || "done"}.`
+  };
+};
+```
+
+---
+
+# ⭐ 8. MAIN SERVER — `index.ts`
+
+```ts
+import { MCPHub } from "./hub/MCPHub.js";
+import { Router } from "./hub/Router.js";
+import { ToolRegistry } from "./hub/ToolRegistry.js";
+import { MCPClient } from "./server/MCPClient.js";
+
+import { auth, logging, rateLimit, voiceAdapter } from "./middlewares/index.js";
+
+const hub = new MCPHub();
+
+hub.addServer(new MCPClient("calendar", "http://localhost:3001"));
+hub.addServer(new MCPClient("search", "http://localhost:3002"));
+hub.addServer(new MCPClient("home", "http://localhost:3003"));
+
+hub.use(auth);
+hub.use(logging);
+hub.use(rateLimit);
+hub.use(voiceAdapter);
+
+const registry = new ToolRegistry();
+await hub.initialize(registry);
+
+const router = new Router(registry, hub.servers);
+
+export const callTool = async (req) => hub.callTool(req, router);
+```
+
+---
+
+# ⭐ 9. AGENT → HUB USAGE
+
+```ts
+const response = await callTool({
+  tool: "home.set_light",
+  arguments: { room: "kitchen", state: false },
+  meta: { token: "abc123" }
+});
+
+console.log(response.natural);
+```
+
+Output:
+
+> “Okay, lights off.”
+
+---
+
+# ⭐ 10. SUMMARY
+
+### The Hub Connects Two Things:
+
+### **1. Agent → Hub**
+
+The agent speaks to **one** MCP endpoint.
+
+### **2. Hub → MCP Servers**
+
+The hub speaks to **many** MCP servers and merges their tools.
+
+This creates a **scalable**, **modular**, **secure**, **two-connection system**.
+
+---
+
+If you want, I can now generate:
+
+✅ A full **dashboard UI** for viewing MCP servers
+✅ A full **Docker Compose** setup
+✅ A fully working **voice agent integration**
+✅ A **plugin loader** so you can hot-add MCP servers
+✅ A **schema for server discovery**
+
+Which one would you like next?
